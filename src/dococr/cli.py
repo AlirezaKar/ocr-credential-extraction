@@ -1,0 +1,78 @@
+"""CLI (spec §12.1)."""
+from __future__ import annotations
+import argparse, json, pathlib, sys
+from .pipeline import process, Options
+from .errors import DocError
+
+
+def _dump(obj: dict, out: str | None, pretty: bool):
+    text = json.dumps(obj, ensure_ascii=False, indent=2 if pretty else None)
+    if out:
+        pathlib.Path(out).parent.mkdir(parents=True, exist_ok=True)
+        pathlib.Path(out).write_text(text, encoding="utf-8")
+        print(f"written: {out}", file=sys.stderr)
+    else:
+        print(text)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="dococr", description="Iranian document OCR pipeline")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    for name in ("extract", "identify"):
+        p = sub.add_parser(name)
+        p.add_argument("image")
+        p.add_argument("-o", "--out")
+        p.add_argument("--pretty", action="store_true", default=True)
+        p.add_argument("--force", help="bypass classification: type:design:face")
+        p.add_argument("--no-quality-gate", action="store_true")
+        p.add_argument("--no-enhance", action="store_true")
+        p.add_argument("--debug-dir")
+
+    pb = sub.add_parser("batch")
+    pb.add_argument("dir")
+    pb.add_argument("-o", "--outdir", required=True)
+    pb.add_argument("--no-quality-gate", action="store_true")
+    pb.add_argument("--debug-dir")
+
+    sub.add_parser("extractors")
+
+    a = ap.parse_args(argv)
+
+    if a.cmd == "extractors":
+        from .extractors.registry import available
+        for t, d, f in available():
+            print(f"{t}:{d}:{f}")
+        return 0
+
+    if a.cmd == "batch":
+        indir = pathlib.Path(a.dir)
+        outdir = pathlib.Path(a.outdir); outdir.mkdir(parents=True, exist_ok=True)
+        opts = Options(quality_gate=not a.no_quality_gate, debug_dir=a.debug_dir)
+        summary = []
+        for f in sorted(list(indir.glob("*.jp*g")) + list(indir.glob("*.png"))):
+            try:
+                res = process(f, opts)
+            except DocError as e:
+                res = {"status": "needs_resubmission", "error": e.to_dict(), "results": []}
+            (outdir / f"{f.stem}.json").write_text(
+                json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+            summary.append({"file": f.name, "status": res.get("status"),
+                            "sides": len(res.get("results", []))})
+            print(f"{f.name}: {res.get('status')} ({len(res.get('results', []))} sides)")
+        (outdir / "_summary.json").write_text(
+            json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0
+
+    opts = Options(quality_gate=not a.no_quality_gate, force=a.force,
+                   debug_dir=a.debug_dir, enhance=not a.no_enhance)
+    try:
+        res = process(a.image, opts)
+    except DocError as e:
+        res = {"status": "needs_resubmission", "error": e.to_dict(), "results": []}
+    _dump(res, a.out, a.pretty)
+    return 0 if res.get("status") == "ok" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,9 @@
+# Rectified canonical frame per document type (spec §6.2 step 6).
+default:
+  width_px: 1000
+national_id:      { width_px: 1400 }
+vehicle_registration_card: { width_px: 1000 }
+passport:         { width_px: 1200 }
+military_service_card:     { width_px: 1000 }
+vehicle_title_deed:        { width_px: 1100 }
+birth_certificate:         { width_px: 1100 }

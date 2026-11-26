@@ -1,0 +1,50 @@
+# Persian label -> JSON key, per (type, design, face).  spec §7.1
+# roi: normalised [x1,y1,x2,y2] over the rectified card, used as FALLBACK when
+# the label text is not detected (spec §9, regions.py strategy 2).
+national_id:
+  old:
+    front:
+      labels:
+        national_code:            ["شماره ملی", "شماره ملى", "کد ملی"]
+        first_name:               ["نام"]
+        last_name:                ["نام خانوادگی", "نام و نام خانوادگی"]
+        birth_date_jalali:        ["تاریخ تولد"]
+        birth_certificate_number: ["شماره شناسنامه"]
+        father_name:              ["نام پدر"]
+      rois:
+        national_code:            [0.50, 0.18, 0.80, 0.28]
+        first_name:               [0.55, 0.28, 0.80, 0.40]
+        last_name:                [0.55, 0.39, 0.80, 0.49]
+        birth_date_jalali:        [0.55, 0.48, 0.80, 0.58]
+        birth_certificate_number: [0.55, 0.58, 0.80, 0.66]
+        father_name:              [0.55, 0.67, 0.80, 0.77]
+        red_serial:               [0.55, 0.80, 0.99, 0.97]
+      portrait_roi:               [0.02, 0.15, 0.40, 0.80]
+    back:
+      labels:
+        postal_code:              ["کد پستی", "کد پستى"]
+      inline:
+        valid_until_jalali:
+          right_anchor: "این کارت تا تاریخ"
+          left_anchor:  "اعتبار دارد"
+      rois:
+        postal_code:              [0.10, 0.30, 0.60, 0.42]
+        valid_until_jalali:       [0.16, 0.53, 0.62, 0.66]
+        long_number:              [0.02, 0.82, 0.62, 0.95]
+        barcode:                  [0.50, 0.73, 0.90, 0.86]
+  new:
+    front:
+      labels:
+        national_code:            ["شماره ملی", "کد ملی"]
+        first_name:               ["نام"]
+        last_name:                ["نام خانوادگی"]
+        birth_date_jalali:        ["تاریخ تولد"]
+        birth_certificate_number: ["شماره شناسنامه"]
+        father_name:              ["نام پدر"]
+        card_number:              ["شماره کارت"]
+      rois: {}
+      portrait_roi: [0.58, 0.15, 0.98, 0.85]
+    back:
+      labels:
+        postal_code:              ["کد پستی"]
+      rois: {}

@@ -1,0 +1,44 @@
+# Textual classifier lexicons (spec §8.1B). Values are matched after textnorm.
+national_id:
+  strong: ["کارت شناسایی ملی", "کارت شناسائی ملی", "شماره ملی", "شماره شناسنامه", "کارت ملی", "کارت هوشمند ملی"]
+  weak:   ["جمهوری اسلامی ایران", "نام پدر", "تاریخ تولد", "سازمان ثبت احوال",
+           "وزارت کشور", "کد پستی"]
+  # back-side-only phrasing (measured: the old back carries these and nothing else does)
+  back_strong: ["این کارت تا تاریخ", "اعتبار دارد", "تغییر مشخصات", "محل اقامت اطلاع دهید"]
+  design:
+    # old-design specific phrasing (a new smart card does not carry these sentences)
+    old: ["کارت شناسایی ملی", "کارت شناسائی ملی", "این کارت تا تاریخ", "تغییر مشخصات را سریعا",
+          "تغییر مشخصات را سریعاً", "وزارت کشور"]
+    new: ["کارت هوشمند ملی", "کارت ملی هوشمند"]
+  face:
+    front: ["شماره ملی", "نام خانوادگی", "نام پدر", "تاریخ تولد"]
+    back:  ["کد پستی", "اعتبار دارد", "تا تاریخ", "تغییر مشخصات", "اطلاع دهید"]
+vehicle_registration_card:
+  strong: ["کارت مشخصات خودرو", "شماره شاسی", "شماره موتور", "کارت ماشین"]
+  weak:   ["نظام", "خودرو", "پلاک"]
+  design: { old: [], new: [] }
+  face:   { front: ["شماره شاسی", "شماره موتور"], back: ["وزن", "ابعاد", "ظرفیت"] }
+passport:
+  # NOTE: "جمهوری اسلامی ایران" was removed from `weak` — it appears on every
+  # Iranian document and caused false passport votes on ID cards.
+  strong: ["PASSPORT", "پاسپورت", "SURNAME", "GIVEN NAME"]
+  weak:   ["وزارت امور خارجه", "PASSPORT NO"]
+  design: { old: [], new: [] }
+  face:   { front: ["SURNAME", "PASSPORT NO"], back: [] }
+military_service_card:
+  strong: ["کارت پایان خدمت", "پایان خدمت"]
+  weak:   ["درجه", "نیرو", "خدمت"]
+  design: { old: [], new: [] }
+  face:   { front: ["درجه", "نیرو"], back: [] }
+vehicle_title_deed:
+  strong: ["سند مالکیت", "شماره سند", "ششدانگ", "شش دانگ", "اداره ثبت"]
+  weak:   ["خودرو", "پلاک", "مالک"]
+  design: { old: [], new: [] }
+  face:   { front: ["مالک", "شماره سند"], back: ["بازداشت", "توضیحات"] }
+birth_certificate:
+  # NOTE: bare "شناسنامه" / "شماره شناسنامه" are NOT strong here — the national ID
+  # front prints "شماره شناسنامه" too, so they caused a birth_certificate vote on ID cards.
+  strong: ["محل صدور", "گواهی تولد", "شناسنامه خانوادگی"]
+  weak:   ["شناسنامه", "ثبت احوال", "نام خانوادگی", "تاریخ تولد"]
+  design: { old: [], new: [] }
+  face:   { front: ["شماره شناسنامه", "محل صدور"], back: ["ازدواج", "فرزندان"] }

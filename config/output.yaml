@@ -1,0 +1,13 @@
+# Output canonicalisation policy (owner requirement, 2026-11-26):
+# every value stored in the JSON is Persian-script: Persian letters + Persian digits,
+# regardless of what the document printed (English digits, Arabic codepoints).
+output:
+  canonical_script: fa          # "fa" = Persian digits ۰-۹ + Persian letters
+  include_ascii_companion: true # adds `value_ascii` next to `value` when the value has digits
+
+  # Keys that are technical/interchange by definition and MUST stay ASCII.
+  # Converting them would corrupt data (an ISO date is ISO; an MRZ is Latin by ICAO).
+  ascii_preserved_key_suffixes: ["_iso", "_latin", "_sha256", "_id"]
+  ascii_preserved_key_prefixes: ["mrz"]
+  ascii_preserved_keys: ["mrz_line1", "mrz_line2", "file_hash_sha256", "document_group_id",
+                         "pair_id", "schema_version", "pipeline_version", "processed_at"]
