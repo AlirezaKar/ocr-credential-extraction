@@ -35,8 +35,13 @@ def _dump(obj: dict, out: str | None, pretty: bool):
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None and len(sys.argv) == 1:
+        from .menu import run_menu
+        run_menu(_dump)
+        return 0
     ap = argparse.ArgumentParser(prog="dococr", description="Iranian document OCR pipeline")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("menu")
 
     for name in ("extract", "identify"):
         p = sub.add_parser(name)
@@ -83,12 +88,20 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
         return 0
 
+    debug_dir = a.debug_dir or str(pathlib.Path("logs") / pathlib.Path(a.image).stem)
+    pathlib.Path(debug_dir).mkdir(parents=True, exist_ok=True)
+    log_file = pathlib.Path(debug_dir) / "process.log"
     opts = Options(quality_gate=not a.no_quality_gate, force=a.force,
-                   debug_dir=a.debug_dir, enhance=not a.no_enhance)
+                   debug_dir=debug_dir, enhance=not a.no_enhance)
     try:
         res = process(a.image, opts)
+        log_file.write_text(
+            f"status={res.get('status')}\nsides={len(res.get('results', []))}\n",
+            encoding="utf-8",
+        )
     except DocError as e:
         res = {"status": "needs_resubmission", "error": e.to_dict(), "results": []}
+        log_file.write_text(f"ERROR: {e.to_dict()}\n", encoding="utf-8")
     _dump(res, a.out, a.pretty)
     return 0 if res.get("status") == "ok" else 2
 
