@@ -5,14 +5,33 @@ from .pipeline import process, Options
 from .errors import DocError
 
 
+def _compact_data(obj: dict) -> dict:
+    """Keep only the extracted document type and field values."""
+    compact_results = []
+    for r in obj.get("results", []):
+        fields = {
+            k: (v.get("value") if isinstance(v, dict) else v)
+            for k, v in (r.get("fields") or {}).items()
+        }
+        compact_results.append({
+            "document": r.get("document"),
+            "fields": fields,
+        })
+    return {"status": obj.get("status"), "results": compact_results}
+
+
 def _dump(obj: dict, out: str | None, pretty: bool):
-    text = json.dumps(obj, ensure_ascii=False, indent=2 if pretty else None)
+    indent = 2 if pretty else None
+    clean_text = json.dumps(_compact_data(obj), ensure_ascii=False, indent=indent)
     if out:
-        pathlib.Path(out).parent.mkdir(parents=True, exist_ok=True)
-        pathlib.Path(out).write_text(text, encoding="utf-8")
-        print(f"written: {out}", file=sys.stderr)
+        p = pathlib.Path(out)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(clean_text, encoding="utf-8")
+        meta_path = p.with_name(f"{p.stem}.meta{p.suffix}")
+        meta_path.write_text(json.dumps(obj, ensure_ascii=False, indent=indent), encoding="utf-8")
+        print(f"written: {out} (metadata/scores: {meta_path})", file=sys.stderr)
     else:
-        print(text)
+        print(clean_text)
 
 
 def main(argv: list[str] | None = None) -> int:

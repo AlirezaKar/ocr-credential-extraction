@@ -7,3 +7,4 @@ passport:         { width_px: 1200 }
 military_service_card:     { width_px: 1000 }
 vehicle_title_deed:        { width_px: 1100 }
 birth_certificate:         { width_px: 1100 }
+driving_license:           { width_px: 1400 }

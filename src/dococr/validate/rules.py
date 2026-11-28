@@ -48,7 +48,45 @@ def validate_fields(fields: dict, doc_type: str, face: str) -> ValidationReport:
     for key in ("birth_date_jalali", "valid_until_jalali", "issue_date_jalali", "expiry_date_jalali"):
         if (d := val(key)):
             ok = bool(parse_jalali(d)) or bool(is_valid_jalali(*[int(p) for p in d.split("/")]))
-            rep.add(key, "valid_jalali_date", "pass" if ok else "fail")
+            rep.add(key, "jalali_date", "pass" if ok else "fail")
+    return rep
+
+
+_DL_SLOT_EXPECTED = {
+    1: ("full_name", ["نام و نام خانوادگی", "نام"]),
+    2: ("national_code", ["کد ملی"]),
+    3: ("birth_date_jalali", ["تاریخ تولد"]),
+    4: ("license_number", ["شماره گواهینامه"]),
+    5: ("issue_date_jalali", ["تاریخ صدور"]),
+    6: ("expiry_date_jalali", ["تاریخ انقضا"]),
+}
+
+
+def validate_driving_license_pair(front_fields: dict, back_debug: dict) -> ValidationReport:
+    """Method 2: verify front's numbered slots (1..6) against back's numbered labels."""
+    rep = ValidationReport()
+    front_labels = (back_debug or {}).get("front_labels", {})
+    if not front_labels:
+        rep.add("front_labels", "back_label_cross_check", "unverified",
+                "no numbered labels found on back")
+        return rep
+
+    for idx, (field_key, expected_kws) in _DL_SLOT_EXPECTED.items():
+        back_lbl = front_labels.get(idx) or front_labels.get(str(idx))
+        if not back_lbl:
+            rep.add(field_key, "back_label_cross_check", "unverified",
+                    f"slot {idx} label missing on back")
+            continue
+        matched = any(kw in back_lbl for kw in expected_kws)
+        if not matched:
+            rep.add(field_key, "back_label_cross_check", "fail",
+                    f"slot {idx} back label '{back_lbl}' does not match {expected_kws}")
+        else:
+            has_val = field_key in front_fields and front_fields[field_key].get("value") is not None
+            rep.add(field_key, "back_label_cross_check",
+                    "pass" if has_val else "unverified",
+                    f"slot {idx} verified against '{back_lbl}'")
+    return rep
     if (pc := val("postal_code")):
         d = only_digits(pc)
         rep.add("postal_code", "ten_digits",

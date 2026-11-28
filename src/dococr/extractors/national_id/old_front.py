@@ -2,7 +2,7 @@
 
 Field list is the owner-confirmed one:
   national_code · first_name · last_name · birth_date · birth_certificate_number
-  father_name · portrait · red_serial
+  father_name · red_serial
 """
 from __future__ import annotations
 import cv2
@@ -73,16 +73,8 @@ class NationalIdOldFront(Extractor):
         # --- birth certificate number ------------------------------------
         fields.update(self._bcn(ctx, value_for("birth_certificate_number"), rois))
 
-        # --- portrait (owner field #7) -----------------------------------
-        p = ctx.visual["portrait"]
-        fields["portrait"] = self.field(
-            {"present": p["present"], "bbox": p["best"]["rel_bbox"] if p["present"] else None},
-            confidence=0.9 if p["present"] else 0.6,
-            validation="pass" if p["present"] else "fail",
-            warning=None if p["present"] else "W_FIELD_NOT_FOUND")
-
-        # --- red serial (owner field #8) ---------------------------------
-        fields["red_serial"] = self._red_serial(ctx, rois)
+        # --- serial_code (کد سریال, owner field #7) ----------------------
+        fields["serial_code"] = self._red_serial(ctx, rois)
 
         return ExtractionResult(fields=fields, warnings=ctx.warnings,
                                 debug={"labels_found": {k: v.text for k, v in label_nodes.items()}})

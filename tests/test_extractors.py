@@ -47,7 +47,6 @@ def test_front_extracts_all_declared_fields():
     assert f["birth_date_jalali"] == "1365/01/15"
     assert f["birth_date_iso"] == "1986-04-04"
     assert f["birth_certificate_number"] == "12345"
-    assert f["portrait"]["present"] is True
     assert res.fields["national_code"].validation == "pass"   # mod-11 verified
 
 

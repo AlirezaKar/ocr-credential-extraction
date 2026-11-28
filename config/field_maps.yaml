@@ -48,3 +48,29 @@ national_id:
       labels:
         postal_code:              ["کد پستی"]
       rois: {}
+
+driving_license:
+  new:
+    front:
+      numbered_slots:
+        1: full_name
+        2: national_code
+        3: birth_date_jalali
+        4: license_number
+        5: issue_date_jalali
+        6: expiry_date_jalali
+      rois:
+        fields_region: [0.02, 0.15, 0.68, 0.96]
+    back:
+      labels:
+        full_name:            ["نام و نام خانوادگی"]
+        national_code:        ["کد ملی"]
+        birth_date_jalali:    ["تاریخ تولد"]
+        license_number:       ["شماره گواهینامه"]
+        issue_date_jalali:    ["تاریخ صدور"]
+        expiry_date_jalali:   ["تاریخ انقضا"]
+        blood_group:          ["گروه خونی"]
+        driving_restrictions: ["محدودیت های رانندگی", "محدودیت‌های رانندگی"]
+        license_types:        ["نوع گواهینامه"]
+      rois:
+        license_types_table:  [0.20, 0.28, 0.80, 0.78]

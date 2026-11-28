@@ -10,6 +10,7 @@ class DocumentType(StrEnum):
     MILITARY_SERVICE_CARD = "military_service_card"
     VEHICLE_TITLE_DEED = "vehicle_title_deed"
     BIRTH_CERTIFICATE = "birth_certificate"
+    DRIVING_LICENSE = "driving_license"
 
 
 class Design(StrEnum):
@@ -29,4 +30,5 @@ TYPE_FA = {
     "military_service_card": "کارت پایان خدمت",
     "vehicle_title_deed": "سند ماشین",
     "birth_certificate": "شناسنامه",
+    "driving_license": "گواهینامه رانندگی",
 }
