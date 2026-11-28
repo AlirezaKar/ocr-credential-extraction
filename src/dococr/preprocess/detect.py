@@ -92,6 +92,12 @@ def detect_cards(img: np.ndarray) -> list[CardRegion]:
             continue
         found.append((bbox, quad, area / frame_area))
 
+    if not found:
+        aspect = max(W, H) / max(1, min(W, H))
+        if th["min_aspect"] <= aspect <= th["max_aspect"]:
+            quad = np.array([[0, 0], [W - 1, 0], [W - 1, H - 1], [0, H - 1]], dtype=np.float32)
+            return [CardRegion(quad=quad, bbox=(0, 0, W, H), area_ratio=1.0, index=0)]
+
     found.sort(key=lambda f: (f[0][1] // max(1, H // 12), f[0][0]))
     return [CardRegion(quad=q, bbox=bb, area_ratio=ar, index=i)
             for i, (bb, q, ar) in enumerate(found)]
