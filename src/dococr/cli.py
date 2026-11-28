@@ -13,8 +13,12 @@ def _compact_data(obj: dict) -> dict:
             k: (v.get("value") if isinstance(v, dict) else v)
             for k, v in (r.get("fields") or {}).items()
         }
+        doc = dict(r.get("document") or {})
+        doc.pop("face", None)
+        if doc.get("vehicle_category") is None:
+            doc.pop("vehicle_category", None)
         compact_results.append({
-            "document": r.get("document"),
+            "document": doc,
             "fields": fields,
         })
     return {"status": obj.get("status"), "results": compact_results}
@@ -95,10 +99,17 @@ def main(argv: list[str] | None = None) -> int:
                    debug_dir=debug_dir, enhance=not a.no_enhance)
     try:
         res = process(a.image, opts)
-        log_file.write_text(
-            f"status={res.get('status')}\nsides={len(res.get('results', []))}\n",
-            encoding="utf-8",
-        )
+        lines = [f"status={res.get('status')}", f"sides={len(res.get('results', []))}"]
+        for r in res.get("results", []):
+            doc = r.get("document") or {}
+            lines.append(f"side[{r.get('index')}]: {doc.get('type')}/{doc.get('design')}/{doc.get('face')}")
+            lines.append(f"  quality: {r.get('quality', {}).get('metrics')}")
+            lines.append(f"  warnings: {r.get('warnings')}")
+            for k, v in (r.get("fields") or {}).items():
+                val = v.get("value") if isinstance(v, dict) else v
+                lines.append(f"  field {k}: {val!r}")
+        lines.append(f"timing_ms={res.get('timing_ms')}")
+        log_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
     except DocError as e:
         res = {"status": "needs_resubmission", "error": e.to_dict(), "results": []}
         log_file.write_text(f"ERROR: {e.to_dict()}\n", encoding="utf-8")
