@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iranian-document-ocr"
+version = "0.2.0"
+description = "Local-first, template-based document OCR with conservative review routing"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.24,<2.4",
+  "opencv-contrib-python-headless==4.10.0.84",
+  "Pillow>=10,<13",
+  "PyMuPDF>=1.24,<2",
+  "pydantic>=2.6,<3",
+  "jdatetime>=5,<6",
+  "regex>=2024.5",
+]
+
+[project.optional-dependencies]
+ocr = [
+  "hezar==0.44.0",
+  "torch>=2.6,<2.7",
+  "transformers>=4.40,<5",
+  "huggingface-hub>=0.23,<1",
+]
+test = ["pytest>=8,<10", "ruff==0.17.6", "arabic-reshaper>=3,<4", "python-bidi>=0.6,<1"]
+
+[project.scripts]
+document-ocr = "document_ocr.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"document_ocr.templates" = ["configs/*.json", "configs/assets/*.png"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]

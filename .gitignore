@@ -1,0 +1,25 @@
+# Environments and build products
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Private documents, model weights, and generated artifacts
+data/
+models/
+outputs/
+debug/
+*.[pP][dD][fF]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+# Keep deliberately synthetic example assets only.
+!src/document_ocr/templates/configs/assets/*.png
+.dococr-debug
+dococr-*/
+logs/
