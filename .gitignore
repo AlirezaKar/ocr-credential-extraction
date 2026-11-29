@@ -13,6 +13,7 @@ dist/
 data/
 models/
 outputs/
+uploads/
 debug/
 *.[pP][dD][fF]
 *.[jJ][pP][gG]
