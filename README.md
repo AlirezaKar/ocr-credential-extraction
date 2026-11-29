@@ -12,19 +12,38 @@ The model's vocabulary contains Persian letters, Persian/ASCII digits and some p
 
 ## Installation and model setup
 
-Tested on Linux x86-64, Python 3.11 and CPU inference; the project supports Python 3.10+. Create an environment and install the optional OCR dependencies:
+Tested on Linux x86-64, Python 3.11 and CPU inference; the project supports Python 3.10+. From the repository root (the folder containing `requirements.txt` and `pyproject.toml`), create and activate an environment, then install everything in one command:
+
+**Linux/macOS Bash or zsh:**
 
 ```bash
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install --upgrade pip
-# Optional: select the official CPU-only PyTorch wheel first on supported platforms.
-# Otherwise PyPI may install large CUDA runtime dependencies even for CPU inference.
-python -m pip install 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e '.[ocr,test]'
+python3 -m venv .venv  # only needed once
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+document-ocr --help
 ```
 
-Use the [PyTorch installation selector](https://pytorch.org/get-started/locally/) for other platforms. `.[test]` supplies tests, the formatter, and dependencies used by the fictional generators; for development without the model runtime, `python -m pip install -e '.[test]'` is sufficient. Hezar 0.44.0 and PyTorch 2.6 are pinned/constrained for the supported API and safe weights-only loading. The application loads the model once per process, uses CPU, and does not download models during extraction.
+**Windows PowerShell:**
+
+```powershell
+py -m venv .venv  # only needed once
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+document-ocr --help
+```
+
+For Git Bash on Windows, use `source .venv/Scripts/activate`. Reactivate the environment whenever you open a new terminal. The requirements file installs the project itself in editable mode, which creates the `document-ocr` command, plus the Hezar runtime, Hugging Face CLI, tests and example tools including `arabic-reshaper` and `python-bidi`. The version constraints are maintained in `pyproject.toml`. **Model weights are not included**; download them separately below.
+
+If `document-ocr` is still not found, check that the same environment is active and run `python -m document_ocr --help` instead. If `arabic_reshaper` is missing, rerun `python -m pip install -r requirements.txt` in that environment and check it with `python -c "import arabic_reshaper; print('OK')"`. Use `python -m pip`, not a different `pip`, to target the interpreter you are running.
+
+The normal requirements install can download large CUDA runtime dependencies on Linux even though this application runs on CPU. On supported platforms, you can first install a CPU-only PyTorch wheel inside the activated environment, then run the requirements command:
+
+```bash
+python -m pip install 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+```
+
+See the [PyTorch installation selector](https://pytorch.org/get-started/locally/) for other platforms. For model-free development, `python -m pip install -e '.[test]'` remains available. Hezar 0.44.0 and PyTorch 2.6 are pinned/constrained for the supported API and safe weights-only loading. The application loads the model once per process, uses CPU, and does not download models during extraction.
 
 ### Download the trusted model separately
 
