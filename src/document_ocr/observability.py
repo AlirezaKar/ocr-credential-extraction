@@ -20,6 +20,7 @@ from document_ocr.errors import DocumentError, ErrorCode
 _LOCK = threading.RLock()
 _FD: int | None = None
 _RUN_ID: str | None = None
+_WINDOWS = os.name == "nt"
 _ALLOWED = {
     "command",
     "stage",
@@ -46,39 +47,60 @@ _ALLOWED = {
 _TOKEN = re.compile(r"[a-zA-Z0-9_.-]{1,100}\Z")
 
 
+def _reject_link_or_reparse_point(path: Path) -> None:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    # On Windows, junctions and other reparse points need not be symlinks.
+    reparse = getattr(info, "st_file_attributes", 0) & getattr(
+        stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0
+    )
+    if stat.S_ISLNK(info.st_mode) or reparse:
+        raise OSError("log path is a link or reparse point")
+
+
 def configure_logging(directory: str | Path | None = None) -> Path:
-    """Use a private append-only JSONL file, starting a new run identifier."""
+    """Open an append-only JSONL log and start a new run identifier.
+
+    POSIX mode bits are enforced on POSIX. Windows ACLs are not validated or
+    repaired here; callers must choose a directory and file with suitable ACLs.
+    """
     global _FD, _RUN_ID
     root = Path(directory or os.environ.get("DOC_OCR_LOG_DIR") or "logs").expanduser()
     fd = None
     try:
-        if root.is_symlink():
-            raise OSError("log directory is a symlink")
+        _reject_link_or_reparse_point(root)
         root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if not root.is_dir():
+            raise OSError("log directory is not a directory")
         # Never chmod an existing arbitrary directory such as /tmp or the repo root.
-        if not root.is_dir() or stat.S_IMODE(root.stat().st_mode) & 0o077:
+        # Windows st_mode does not describe ACLs, and fchmod is missing before 3.13.
+        if not _WINDOWS and stat.S_IMODE(root.stat().st_mode) & 0o077:
             raise OSError("log directory must not be accessible to group or others")
         path = root / "document-ocr.jsonl"
-        if path.is_symlink():
-            raise OSError("log file is a symlink")
+        _reject_link_or_reparse_point(path)
         flags = (
             os.O_WRONLY
             | os.O_CREAT
             | os.O_APPEND
+            | getattr(os, "O_BINARY", 0)
             | getattr(os, "O_NOFOLLOW", 0)
             | getattr(os, "O_NONBLOCK", 0)
         )
         fd = os.open(path, flags, 0o600)
         file_stat = os.fstat(fd)
         if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_nlink != 1:
-            raise OSError("log target is not a private regular file")
-        os.fchmod(fd, 0o600)
+            raise OSError("log target is not a single-link regular file")
+        if not _WINDOWS:
+            os.fchmod(fd, 0o600)
     except OSError as exc:
         if fd is not None:
             os.close(fd)
         raise DocumentError(
             ErrorCode.LOGGING_FAILURE,
-            "The log directory or file could not be opened privately. Use a private writable directory.",
+            "The log directory or file could not be opened safely. "
+            "Use a private, writable directory and check its permissions or Windows ACLs.",
         ) from exc
     with _LOCK:
         previous = _FD
@@ -87,6 +109,15 @@ def configure_logging(directory: str | Path | None = None) -> Path:
         if previous is not None:
             os.close(previous)
     return path
+
+
+def close_logging() -> None:
+    """Close the active log file; the next event starts a new default log."""
+    global _FD, _RUN_ID
+    with _LOCK:
+        previous, _FD, _RUN_ID = _FD, None, None
+        if previous is not None:
+            os.close(previous)
 
 
 def _safe_token(value: Any) -> str | None:
@@ -150,7 +181,8 @@ def log_event(
             "utf-8"
         )
         try:
-            # One O_APPEND write makes each event atomic across ordinary processes.
+            # A single append write keeps events together on ordinary local POSIX filesystems.
+            # Windows CRT append is not atomic across processes; use separate log directories.
             if os.write(_FD, data) != len(data):
                 raise OSError("partial log write")
         except OSError as exc:

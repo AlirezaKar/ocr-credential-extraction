@@ -63,7 +63,9 @@ def test_explicit_debug_crops_feed_processing_with_template_rules(
     result = json.loads(capsys.readouterr().out)
     relative_crop = result["results"][0]["fields"]["national_id"]["processed_artifact"]
     crop = debug / relative_crop
-    assert crop.is_file() and os.stat(crop).st_mode & 0o777 == 0o600
+    assert crop.is_file()
+    if os.name != "nt":
+        assert os.stat(crop).st_mode & 0o777 == 0o600
     monkeypatch.setattr(cli, "HezarOCREngine", lambda *args: engine)
     code = cli.main(
         [
@@ -186,13 +188,22 @@ def test_invalid_arguments_also_create_a_safe_log(tmp_path, capsys):
     assert capsys.readouterr().err
 
 
-def test_insecure_or_unwritable_log_directory_stops_processing(tmp_path, capsys):
+@pytest.mark.skipif(os.name == "nt", reason="POSIX mode bits do not describe Windows ACLs")
+def test_insecure_log_directory_stops_processing(tmp_path, capsys):
     log_dir = tmp_path / "shared"
     log_dir.mkdir(mode=0o755)
     os.chmod(log_dir, 0o755)
     assert cli.main(["test", "evaluate", "--log-dir", str(log_dir)]) == 1
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "logging_failure"
     assert os.stat(log_dir).st_mode & 0o777 == 0o755
+
+
+def test_unusable_log_file_stops_processing(tmp_path, capsys):
+    log_dir = tmp_path / "logs-as-directory"
+    log_dir.mkdir(mode=0o700)
+    (log_dir / "document-ocr.jsonl").mkdir()
+    assert cli.main(["test", "evaluate", "--log-dir", str(log_dir)]) == 1
+    assert json.loads(capsys.readouterr().out)["error"]["code"] == "logging_failure"
 
 
 def test_missing_model_is_an_actionable_processing_failure(

@@ -1,9 +1,7 @@
 """Optional offline CPU smoke tests, using only fictional generated content."""
 
-import importlib.util
 import os
 import socket
-from pathlib import Path
 
 import cv2
 import numpy as np
@@ -11,6 +9,7 @@ import pytest
 
 from document_ocr.ocr.hezar import _MODEL_CACHE, HezarOCREngine
 from document_ocr.pipeline import DocumentPipeline
+from examples import generate_persian_crops as crops
 
 pytestmark = pytest.mark.skipif(
     not os.environ.get("DOC_OCR_HEZAR_MODEL_DIR"), reason="local Hezar model directory not supplied"
@@ -58,21 +57,12 @@ def test_real_hezar_cpu_on_fictional_persian_crops(monkeypatch):
 
     _MODEL_CACHE.clear()
     monkeypatch.setattr(socket.socket, "connect", block_network)
-    path = Path(__file__).parents[2] / "examples/generate_persian_crops.py"
-    spec = importlib.util.spec_from_file_location("persian_fixtures", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    font = Path(os.environ.get("DOC_OCR_TEST_FONT", str(module.DEFAULT_FONT)))
-    if not font.is_file():
-        pytest.skip("Persian-capable test font is not installed")
     engine = HezarOCREngine(os.environ["DOC_OCR_HEZAR_MODEL_DIR"])
-    text_crop = cv2.cvtColor(
-        np.asarray(module.draw_crop(module.PERSIAN_TEXT, font)), cv2.COLOR_RGB2BGR
-    )
+    text_crop = cv2.cvtColor(np.asarray(crops.draw_crop(crops.PERSIAN_TEXT)), cv2.COLOR_RGB2BGR)
     result = engine.recognize(text_crop, language="fa", profile="persian_text")
-    assert result.text == module.PERSIAN_TEXT
+    assert result.text == crops.PERSIAN_TEXT
     numeric_crop = cv2.cvtColor(
-        np.asarray(module.draw_crop(module.PERSIAN_DIGITS, font)), cv2.COLOR_RGB2BGR
+        np.asarray(crops.draw_crop(crops.PERSIAN_DIGITS)), cv2.COLOR_RGB2BGR
     )
     numeric = engine.recognize(numeric_crop, language="fa", profile="numeric")
     assert any(char.isdecimal() for char in numeric.text)

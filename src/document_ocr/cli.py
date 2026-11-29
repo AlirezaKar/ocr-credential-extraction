@@ -22,6 +22,8 @@ from document_ocr.pipeline import DocumentPipeline
 from document_ocr.schemas.output import BatchSummary
 from document_ocr.templates.registry import TemplateRegistry
 
+_WINDOWS = os.name == "nt"
+
 
 def _json(value) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
@@ -257,12 +259,12 @@ def _log_option(parser: argparse.ArgumentParser, *, root: bool = False) -> None:
     parser.add_argument(
         "--log-dir",
         default=None if root else argparse.SUPPRESS,
-        help="Private log directory (default: ./logs or DOC_OCR_LOG_DIR)",
+        help="Log directory (default: ./logs or DOC_OCR_LOG_DIR; Windows: secure its ACLs)",
     )
 
 
 def _output_option(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--output", "-o", help="New output file (mode 0600); default stdout")
+    parser.add_argument("--output", "-o", help="New output file (0600 on POSIX); default stdout")
     _log_option(parser)
 
 
@@ -416,6 +418,13 @@ def _write_output_failure() -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    if argv is None and _WINDOWS:
+        # A redirected Windows console may default to a legacy code page that
+        # cannot encode Persian. JSON on the CLI is UTF-8, including when piped.
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except (AttributeError, OSError, ValueError):
+            pass
     arguments = list(sys.argv[1:] if argv is None else argv)
     try:
         args = build_parser().parse_args(arguments)

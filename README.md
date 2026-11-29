@@ -12,7 +12,7 @@ The model's vocabulary contains Persian letters, Persian/ASCII digits and some p
 
 ## Installation and model setup
 
-Tested on Linux x86-64, Python 3.11 and CPU inference; the project supports Python 3.10+. From the repository root (the folder containing `requirements.txt` and `pyproject.toml`), create and activate an environment, then install everything in one command:
+Tested locally on Linux x86-64, Python 3.11 and CPU inference; the project supports Python 3.10+. The model-free CI matrix includes Windows. From the repository root (the folder containing `requirements.txt` and `pyproject.toml`), create and activate an environment, then install everything in one command:
 
 **Linux/macOS Bash or zsh:**
 
@@ -69,7 +69,7 @@ On macOS, replace `sha256sum --check` with `shasum -a 256 --check`. Review the [
 
 ## Quick start: fictional card
 
-A Persian-capable font is needed to generate the sample; the default is DejaVu Sans at `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf`. Set `DOC_OCR_TEST_FONT` or pass `--font PATH` if yours is elsewhere.
+The sample generators use the included [DejaVu Sans font](examples/assets/README.md), so no system font installation is needed on Windows, macOS or Linux. To use another Persian-capable font, pass `--font PATH` or set `DOC_OCR_TEST_FONT`; the argument takes precedence. An invalid override is reported rather than silently ignored. If the bundled font is missing, the generators try common system fonts.
 
 ```bash
 mkdir -p outputs
@@ -119,7 +119,14 @@ python examples/generate_persian_crops.py
 document-ocr test process outputs/persian_crops/persian_text.png --profile persian_text
 ```
 
-This output includes **sensitive raw and normalized OCR text** for real crops. `status: passed` means inference completed; inspect `result.validation`, `result.review_required`, `result.ocr_confidence` and `warnings`. The test assumes you supplied a single-line crop and cannot establish that the crop or value is correct.
+For example, on Windows PowerShell with the model downloaded to `models/hezar-crnn-base-fa-v2`:
+
+```powershell
+python examples/generate_persian_crops.py
+document-ocr test process outputs/persian_crops/persian_text.png --model-dir models/hezar-crnn-base-fa-v2
+```
+
+This output includes **sensitive raw and normalized OCR text** for real crops. On Windows the CLI writes UTF-8 JSON, including when redirected; configure downstream tools to decode UTF-8. `status: passed` means inference completed; inspect `result.validation`, `result.review_required`, `result.ocr_confidence` and `warnings`. The test assumes you supplied a single-line crop and cannot establish that the crop or value is correct.
 
 **3. Evaluation**: test the evaluator with a built-in fictional match and mismatch, without a model, document or truth file:
 
@@ -150,11 +157,12 @@ The JSON envelope has `results` and `summary`; JSONL has one `{"kind":"result","
 
 ## Logs, privacy and retention
 
-- Every CLI command and library pipeline writes sanitized structured JSONL events to **`./logs/document-ocr.jsonl`** by default (relative to the current working directory). Use `DOC_OCR_LOG_DIR` or `--log-dir PATH` to override. The directory is created mode `0700`; an existing directory must already be private, and the log file is mode `0600`. Symlink targets are rejected. If logging cannot be opened or written, the application reports `logging_failure` rather than silently continuing. See `document-ocr --help` and `document-ocr test --help`.
-- Events include a run ID, timestamps, stage/status, random document IDs, non-sensitive template/field identifiers, timings, warning and validation codes, and exception **types and source-code locations**. They deliberately omit document filenames, OCR/ground-truth values, exception messages and images. Do not put personal data into template/field identifiers. These are app-controlled diagnostic events, not a capture of arbitrary third-party stderr, OS crashes or forcibly terminated processes. Inspect with `tail -f logs/document-ocr.jsonl`.
-- Logs append across runs and have **no automatic deletion or size limit**. Restrict access and implement retention/rotation appropriate to your environment. After processes have stopped, remove or archive the log file yourself; reconfigure/restart long-running processes after rotation. Deletion is not secure erasure and backups can persist. The default `logs/` is Git-ignored; custom paths are your responsibility.
-- Documents, private templates, ground truth, model weights and output must stay out of Git (`data/`, `models/`, `outputs/`, images and PDFs are ignored). Use a private directory and `umask 077`. JSON results and truth files contain personal data. `--output` creates a new mode-`0600` file and refuses to overwrite an existing file or symlink; stdout redirection and existing parent permissions are your responsibility.
-- Images are not retained unless `--debug-dir PATH` is supplied. Debug directories are marked, random-named and mode `0700`; files are mode `0600`. They can contain **all original document contents**. `--debug-retention-days 7` prunes old marked directories only when a run starts; alternatively run `document-ocr cleanup-debug PATH --older-than-days 7`. This does not manage JSON results or logs, is not a scheduler, and is not secure erasure.
+- Every CLI command and library pipeline writes sanitized structured JSONL events to **`./logs/document-ocr.jsonl`** by default (relative to the current working directory). Use `DOC_OCR_LOG_DIR` or `--log-dir PATH` to override. On POSIX, the log directory is created mode `0700`; an existing directory must already be private, and the log file is set to `0600`. The log directory and file themselves must not be symlinks or Windows reparse points; an existing file must be regular and have one hard link. If logging cannot be opened or written, the application reports `logging_failure` rather than silently continuing.
+- **On Windows, POSIX mode bits do not describe or enforce access control.** The application does not validate or repair Windows ACLs on the log directory or file. Depending on the Python version and filesystem, a newly created directory may inherit its parent's ACL or receive a more restrictive one; an existing log file can also have its own ACL. Before using real documents, choose a user-controlled location and use Windows Security or `icacls` to restrict and verify access to **both** the directory and any existing log file. Use `--log-dir PATH` or `DOC_OCR_LOG_DIR` for that location. Apply and verify appropriate ACLs on output and debug directories/files too; administrators and system accounts may retain access. The application does not guarantee Windows ACL privacy.
+- Events include a run ID, timestamps, stage/status, random document IDs, non-sensitive template/field identifiers, timings, warning and validation codes, and exception **types and source-code locations**. They deliberately omit document filenames, OCR/ground-truth values, exception messages and images. Do not put personal data into template/field identifiers. These are app-controlled diagnostic events, not a capture of arbitrary third-party stderr, OS crashes or forcibly terminated processes. Inspect with `tail -f logs/document-ocr.jsonl` or, in PowerShell, `Get-Content .\logs\document-ocr.jsonl -Wait`.
+- Logs append across runs and have **no automatic deletion or size limit**. On Windows, simultaneous processes should use separate log directories because the runtime does not guarantee atomic cross-process appends. Restrict access and implement retention/rotation appropriate to your environment. After processes have stopped, remove or archive the log file yourself; reconfigure/restart long-running processes after rotation. Deletion is not secure erasure and backups can persist. The default `logs/` is Git-ignored; custom paths are your responsibility.
+- Documents, private templates, ground truth, model weights and output must stay out of Git (`data/`, `models/`, `outputs/`, images and PDFs are ignored). Use a private directory and, on POSIX, `umask 077`. JSON results and truth files contain personal data. `--output` creates a new file (mode `0600` on POSIX) and refuses to overwrite an existing file or symlink; Windows ACLs, stdout redirection and existing parent permissions are your responsibility.
+- Images are not retained unless `--debug-dir PATH` is supplied. Debug directories are marked and random-named; on POSIX directories are mode `0700` and files `0600`. They can contain **all original document contents**. `--debug-retention-days 7` prunes old marked directories only when a run starts; alternatively run `document-ocr cleanup-debug PATH --older-than-days 7`. This does not manage JSON results or logs, is not a scheduler, and is not secure erasure.
 
 ## Tests
 

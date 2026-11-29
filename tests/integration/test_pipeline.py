@@ -133,8 +133,9 @@ def test_debug_artifacts_are_opt_in_and_private(tmp_path, sample, engine, regist
     assert {"original.png", "aligned.png", "name_original.png", "national_id_attempt0.png"} <= {
         p.name for p in artifact.iterdir()
     }
-    assert os.stat(debug_root).st_mode & 0o777 == 0o700
-    assert os.stat(artifact / "original.png").st_mode & 0o777 == 0o600
+    if os.name != "nt":
+        assert os.stat(debug_root).st_mode & 0o777 == 0o700
+        assert os.stat(artifact / "original.png").st_mode & 0o777 == 0o600
     unmarked = debug_root / ("dococr-" + "a" * 32)
     unmarked.mkdir()
     from document_ocr.imaging.debug import prune_debug

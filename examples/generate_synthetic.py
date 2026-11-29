@@ -7,13 +7,18 @@ the filled card uses the test extras and a font with Persian glyphs.
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
+if __package__:
+    from ._fonts import resolve_font
+else:
+    from _fonts import resolve_font
+
 W, H = 1000, 630
-DEFAULT_FONT = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
 # Entirely fictional values. The date uses ASCII digits and punctuation.
 VALUES = (("متن آزمایشی", 177, 40), ("۰۰۸۴۵۷۵۹۴۸", 287, 40), ("1403/12/30", 397, 36))
 
@@ -73,11 +78,12 @@ def draw_sample(font_path: str | Path | None = None) -> np.ndarray:
     from bidi.algorithm import get_display
     from PIL import Image, ImageDraw, ImageFont
 
-    font_path = Path(font_path or os.environ.get("DOC_OCR_TEST_FONT", str(DEFAULT_FONT)))
+    font_path = resolve_font(font_path)
     image = Image.fromarray(cv2.cvtColor(draw_reference(), cv2.COLOR_BGR2RGB))
     draw = ImageDraw.Draw(image)
     for value, top, font_size in VALUES:
-        font = ImageFont.truetype(str(font_path), font_size)
+        # BASIC avoids a second shaping/RTL pass on Pillow builds with libraqm.
+        font = ImageFont.truetype(str(font_path), font_size, layout_engine=ImageFont.Layout.BASIC)
         # Explicit shaping/RTL ordering also works on Pillow builds without libraqm.
         displayed = get_display(arabic_reshaper.reshape(value))
         left, upper, right, lower = draw.textbbox((0, 0), displayed, font=font)
@@ -88,6 +94,11 @@ def draw_sample(font_path: str | Path | None = None) -> np.ndarray:
 
 
 def main() -> None:
+    if os.name == "nt":
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except (AttributeError, OSError, ValueError):
+            pass
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", nargs="?", type=Path)
     parser.add_argument("--font", type=Path, help="Persian-capable font (or set DOC_OCR_TEST_FONT)")
@@ -96,15 +107,23 @@ def main() -> None:
         Path(__file__).resolve().parents[1]
         / "src/document_ocr/templates/configs/assets/synthetic_reference.png"
     )
-    target.parent.mkdir(parents=True, exist_ok=True)
     try:
         image = draw_sample(args.font) if args.output else draw_reference()
-    except (OSError, ImportError) as exc:
+    except ImportError:
         raise SystemExit(
-            "Install the test extras and provide a Persian-capable font via --font."
-        ) from exc
-    if not cv2.imwrite(str(target), image):
-        raise SystemExit("Could not write the synthetic image")
+            "Install the test extras: python -m pip install -r requirements.txt"
+        ) from None
+    except OSError as exc:
+        raise SystemExit(str(exc)) from None
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        # OpenCV's direct filename APIs can fail on Unicode Windows paths.
+        ok, encoded = cv2.imencode(target.suffix.lower(), image)
+        if not ok:
+            raise OSError("image encoding failed")
+        target.write_bytes(encoded.tobytes())
+    except (OSError, cv2.error):
+        raise SystemExit("Could not write the synthetic image") from None
     print(f"Wrote fictional synthetic image: {target}")
 
 

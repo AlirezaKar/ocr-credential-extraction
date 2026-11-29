@@ -1,15 +1,12 @@
-import importlib.util
-import sys
-from pathlib import Path
-
 import cv2
 import numpy as np
 import pytest
 
 from document_ocr.config import Settings
-from document_ocr.observability import configure_logging
+from document_ocr.observability import close_logging, configure_logging
 from document_ocr.ocr.base import OCRResult
 from document_ocr.templates.registry import TemplateRegistry
+from examples import generate_synthetic
 
 
 @pytest.fixture(autouse=True)
@@ -18,17 +15,13 @@ def private_test_logs(tmp_path, monkeypatch):
     directory = tmp_path / "logs"
     monkeypatch.setenv("DOC_OCR_LOG_DIR", str(directory))
     configure_logging(directory)
-    return directory
+    yield directory
+    close_logging()
 
 
 @pytest.fixture
 def synthetic_module():
-    path = Path(__file__).parents[1] / "examples/generate_synthetic.py"
-    spec = importlib.util.spec_from_file_location("synthetic_generator", path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+    return generate_synthetic
 
 
 @pytest.fixture
