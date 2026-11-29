@@ -1,0 +1,3 @@
+# Install the project, document-ocr CLI, Hezar runtime, tests, and example tools.
+# Run from the repository root: python -m pip install -r requirements.txt
+-e .[ocr,test]

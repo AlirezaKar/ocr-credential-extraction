@@ -1,0 +1,141 @@
+{
+  "template_id": "synthetic_card_front",
+  "document_type": "synthetic_example",
+  "version": "1",
+  "side": "front",
+  "description": "A fictional testing layout, not an Iranian ID or vehicle document. Never use for real credentials.",
+  "production_ready": false,
+  "reference_width": 1000,
+  "reference_height": 630,
+  "allowed_inputs": [
+    "image",
+    "pdf"
+  ],
+  "ocr_language": "fa",
+  "matching": {
+    "reference_image": "assets/synthetic_reference.png",
+    "anchors": [
+      {
+        "roi": [
+          45,
+          25,
+          950,
+          105
+        ],
+        "min_correlation": 0.78
+      },
+      {
+        "roi": [
+          45,
+          135,
+          260,
+          360
+        ],
+        "min_correlation": 0.78
+      }
+    ],
+    "min_score": 0.75,
+    "min_visual_score": 0.6,
+    "ambiguity_margin": 0.08
+  },
+  "fields": {
+    "name": {
+      "roi": [
+        660,
+        177,
+        910,
+        233
+      ],
+      "margin": 0,
+      "profile": "persian_text",
+      "text_layout": "single_line",
+      "preprocessing": {
+        "operations": [
+          "grayscale"
+        ],
+        "quality_overrides": {
+          "low_contrast": [
+            "contrast"
+          ]
+        }
+      },
+      "retry_preprocessing": [
+        {
+          "operations": [
+            "grayscale",
+            "contrast",
+            "adaptive_threshold"
+          ]
+        }
+      ],
+      "validation": {
+        "required": true,
+        "min_length": 2,
+        "max_length": 80
+      }
+    },
+    "national_id": {
+      "roi": [
+        660,
+        287,
+        910,
+        343
+      ],
+      "margin": 0,
+      "profile": "numeric",
+      "text_layout": "single_line",
+      "preprocessing": {
+        "operations": [
+          "grayscale"
+        ]
+      },
+      "retry_preprocessing": [
+        {
+          "operations": [
+            "grayscale",
+            "contrast",
+            "adaptive_threshold"
+          ]
+        }
+      ],
+      "validation": {
+        "required": true,
+        "length": 10,
+        "numeric_only": true,
+        "national_id_checksum": true
+      }
+    },
+    "birth_date": {
+      "roi": [
+        660,
+        397,
+        910,
+        453
+      ],
+      "margin": 0,
+      "profile": "date",
+      "text_layout": "single_line",
+      "preprocessing": {
+        "operations": [
+          "grayscale"
+        ]
+      },
+      "retry_preprocessing": [
+        {
+          "operations": [
+            "grayscale",
+            "contrast",
+            "adaptive_threshold"
+          ]
+        }
+      ],
+      "validation": {
+        "required": true,
+        "date": {
+          "format": "YYYY/MM/DD",
+          "calendar": "jalali"
+        }
+      }
+    }
+  }
+}

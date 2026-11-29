@@ -1,0 +1,17 @@
+{
+  "dataset": "fictional synthetic smoke test; not an Iranian document",
+  "test_conditions": "One generated 1000x630 PNG with fictional Persian text and digits, explicit fictional template, skipped alignment. No real personal data.",
+  "samples": [
+    {
+      "filename": "synthetic.png",
+      "page_number": 1,
+      "template_id": "synthetic_card_front",
+      "condition": "clean_synthetic_aligned",
+      "fields": {
+        "name": "متن آزمایشی",
+        "national_id": "0084575948",
+        "birth_date": "1403/12/30"
+      }
+    }
+  ]
+}
