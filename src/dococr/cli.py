@@ -63,6 +63,11 @@ def main(argv: list[str] | None = None) -> int:
     pb.add_argument("--no-quality-gate", action="store_true")
     pb.add_argument("--debug-dir")
 
+    pc = sub.add_parser("crop-fields", help="crop and OCR rows anchored on the national-ID name field")
+    pc.add_argument("image")
+    pc.add_argument("-o", "--outdir", default="out",
+                    help="directory for field PNGs and field_crops.json (default: out)")
+
     sub.add_parser("extractors")
 
     a = ap.parse_args(argv)
@@ -90,6 +95,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{f.name}: {res.get('status')} ({len(res.get('results', []))} sides)")
         (outdir / "_summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+        return 0
+
+    if a.cmd == "crop-fields":
+        from .field_crops import crop_national_id_front
+        try:
+            manifest = crop_national_id_front(a.image, a.outdir)
+        except (DocError, ValueError, OSError) as e:
+            print(f"field crop failed: {e}", file=sys.stderr)
+            return 2
+        # Windows consoles may still use cp1252; write UTF-8 bytes directly so
+        # Persian OCR text cannot turn a successful crop run into an error.
+        sys.stdout.buffer.write((json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
         return 0
 
     debug_dir = a.debug_dir or str(pathlib.Path("logs") / pathlib.Path(a.image).stem)

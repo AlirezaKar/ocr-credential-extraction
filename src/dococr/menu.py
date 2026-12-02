@@ -2,8 +2,6 @@
 from __future__ import annotations
 import pathlib
 import yaml
-from .pipeline import process, Options
-from .errors import DocError
 
 
 def _thresholds_path() -> pathlib.Path:
@@ -38,7 +36,7 @@ def run_menu(dump_fn):
     uploads.mkdir(exist_ok=True)
     while True:
         files = sorted(list(uploads.glob("*.jp*g")) + list(uploads.glob("*.png")))
-        print("\n=== dococr Interactive Menu ===")
+        print("\n=== dococr Field-Crop OCR Menu ===")
         if not files:
             print("  (No images found in uploads/ — place .jpg/.png files there)")
         else:
@@ -54,18 +52,9 @@ def run_menu(dump_fn):
             continue
         if choice.isdigit() and 1 <= int(choice) <= len(files):
             f = files[int(choice) - 1]
-            qg = input("Enable quality gate? [Y/n]: ").strip().lower() != "n"
-            debug_dir = pathlib.Path("logs") / f.stem
-            debug_dir.mkdir(parents=True, exist_ok=True)
-            out_path = pathlib.Path("out") / f"{f.stem}.json"
-            opts = Options(quality_gate=qg, debug_dir=str(debug_dir))
+            from .field_crops import crop_national_id_front
             try:
-                res = process(f, opts)
-                (debug_dir / "process.log").write_text(
-                    f"status={res.get('status')}\nsides={len(res.get('results', []))}\n",
-                    encoding="utf-8",
-                )
-            except DocError as e:
-                res = {"status": "needs_resubmission", "error": e.to_dict(), "results": []}
-                (debug_dir / "process.log").write_text(f"ERROR: {e.to_dict()}\n", encoding="utf-8")
-            dump_fn(res, str(out_path), True)
+                manifest = crop_national_id_front(f, "out")
+                print(f"\nSaved {len(manifest['fields'])} cropped field images and OCR JSON to out/")
+            except (ValueError, OSError) as e:
+                print(f"Field crop failed: {e}")
