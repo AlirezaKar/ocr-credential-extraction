@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0d1a2b" />
+  <title>استخراج اطلاعات کارت ملی</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="DocOCR">
+        <span class="brand-mark">D</span><span><b>DocOCR</b><small>استخراج هوشمند اطلاعات کارت</small></span>
+      </a>
+      <div class="topbar-status"><span class="live-dot"></span> پردازش امن روی دستگاه شما</div>
+    </header>
+
+    <section class="intro">
+      <div class="step-label"><span>مرحله ۱ از ۲</span><i></i><span>تنظیم کارت و استخراج</span></div>
+      <h1>کارت را آماده‌ی خواندن کنید</h1>
+      <p>پس از بارگذاری، کادر کارت را دقیق تنظیم کنید؛ عکس چهره در چپ و نوشته‌ها در راست قرار می‌گیرند.</p>
+    </section>
+
+    <section class="upload-zone" id="upload-zone">
+      <input id="upload" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+      <div class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.2A1.8 1.8 0 0 0 6.8 20h10.4a1.8 1.8 0 0 0 1.8-1.8V14"/></svg></div>
+      <h2>عکس کارت را اینجا رها کنید یا <button id="browse" class="text-button">انتخاب کنید</button></h2>
+      <p>فرمت‌های JPG، PNG و WebP · تصویر واضح و بدون بازتاب نور</p>
+    </section>
+
+    <section id="workbench" class="workbench hidden">
+      <div class="toolbar">
+        <div class="file-info"><span class="file-icon">▧</span><div><b id="file-name">card.jpg</b><small>گوشه‌های آبی را بکشید تا کادر دقیق شود</small></div></div>
+        <div class="toolbar-actions">
+          <button id="reset-crop" class="button ghost">بازنشانی کادر</button>
+          <button id="rotate-left" class="button icon-button" title="چرخش ۹۰ درجه به چپ">↶</button>
+          <button id="rotate-right" class="button icon-button" title="چرخش ۹۰ درجه به راست">↷</button>
+          <button id="download-preview" class="button ghost">دانلود پیش‌نمایش</button>
+        </div>
+      </div>
+
+      <div class="editor-layout">
+        <section class="panel editor-panel">
+          <div class="panel-heading"><div><span class="eyebrow">تصویر اصلی</span><h3>تنظیم محدوده‌ی کارت</h3></div><span class="auto-badge"><i></i> تشخیص خودکار</span></div>
+          <div class="source-frame"><canvas id="source-canvas" aria-label="تصویر کارت و چهار دستگیره‌ی برش"></canvas><div class="frame-caption"><span>چهار گوشه را برای اصلاح دستی حرکت دهید</span><span class="key-hint">◈</span></div></div>
+          <div class="tool-rail">
+            <button class="tool selected" data-tool="crop"><span>⌗</span> برش پرسپکتیو</button>
+            <button class="tool" data-tool="move"><span>✥</span> جابه‌جایی</button>
+            <button class="tool" data-tool="rotate"><span>⤾</span> چرخش</button>
+            <span class="tool-divider"></span><button class="tool" id="fit-view"><span>⌕</span> اندازه‌ی مناسب</button>
+          </div>
+        </section>
+
+        <aside class="panel settings-panel">
+          <div class="panel-heading"><div><span class="eyebrow">اصلاح دستی</span><h3>تنظیمات تصویر</h3></div><span class="settings-glyph">☷</span></div>
+          <div class="control-group">
+            <div class="control-title"><label for="rotate-slider">زاویه‌ی چرخش</label><output id="angle-value">0°</output></div>
+            <input id="rotate-slider" type="range" min="-12" max="12" value="0" step="0.1" />
+            <div class="range-labels"><span>۱۲°−</span><span>صاف‌کردن دقیق تصویر</span><span>۱۲°+</span></div>
+          </div>
+          <div class="control-group zoom-group">
+            <div class="control-title"><label for="zoom-slider">بزرگ‌نمایی پیش‌نمایش</label><output id="zoom-value">100%</output></div>
+            <input id="zoom-slider" type="range" min="75" max="130" value="100" step="1" />
+            <div class="range-labels"><span>75%</span><span>برای بررسی جزئیات</span><span>130%</span></div>
+          </div>
+          <div class="orientation-note"><span class="orientation-symbol">▣</span><p><b>جهت پیشنهادی</b><br />چهره در سمت چپ، متن‌ها در سمت راست</p><span class="checkmark">✓</span></div>
+          <div class="crop-preview-head"><span>پیش‌نمایش کارت صاف‌شده</span><span>خروجی</span></div>
+          <div class="crop-preview"><canvas id="crop-canvas"></canvas><span class="portrait-label">چهره</span><span class="text-label">متن کارت</span></div>
+          <p class="preview-hint">این تصویر پس از تأیید وارد مرحله‌ی برش فیلدها می‌شود.</p>
+        </aside>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="quality"><span class="quality-icon">✓</span><span><b>آماده برای پردازش</b><small>ابتدا کادر و جهت کارت را بررسی کنید</small></span></div>
+        <button id="process" class="button primary"><span>تأیید و استخراج اطلاعات</span><span class="arrow">←</span></button>
+      </div>
+      <div id="status" class="status" role="status">پس از تأیید، تصویر صاف‌شده به برش فیلدها و OCR فرستاده می‌شود.</div>
+      <section id="results" class="results hidden">
+        <div class="result-title"><div><span class="eyebrow">نتیجه‌ی استخراج</span><h3>اطلاعات خوانده‌شده</h3></div><a id="download-json" class="button primary small" href="#" download>دریافت فایل JSON</a></div>
+        <pre id="result-json" dir="ltr"></pre>
+      </section>
+    </section>
+    <footer><span>پردازش کارت ملی</span><span>مرحله‌ی تنظیم پیش از برش فیلد و OCR</span></footer>
+  </main>
+</body>
+</html>

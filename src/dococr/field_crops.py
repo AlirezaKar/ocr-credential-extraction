@@ -167,6 +167,14 @@ def create_name_anchored_crops(
     return manifest
 
 
+def crop_rectified_card(image: str | Path, output_dir: str | Path) -> dict:
+    """Split a user-confirmed, already rectified card using the existing row splitter."""
+    frame, _meta = load_image(image)
+    frame = enhance(frame)
+    nodes = read_nodes(frame, min_score=0.15, frame_size=(frame.shape[1], frame.shape[0]))
+    return create_name_anchored_crops(frame, nodes, output_dir)
+
+
 def crop_national_id_front(image: str | Path, output_dir: str | Path) -> dict:
     """Load the first detected card, rectify it, then create and OCR field crops."""
     img, _meta = load_image(image)

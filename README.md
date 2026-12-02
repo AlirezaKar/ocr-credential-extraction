@@ -33,6 +33,21 @@ python -m dococr.cli extractors
 
 Exit codes: `0` ok · `2` retake-required/partial · from `main()`.
 
+## Browser crop-adjustment UI
+
+An optional web interface provides a pre-crop step before the existing name-anchored field splitter. The browser uses the supplied `card.ts` detector/warp/orientation logic, lets the user drag each corner and adjust fine or quarter-turn rotation, and previews the rectified result with the portrait on the left. On confirmation, the already-rectified image is passed to `crop_rectified_card()` (the existing six-field splitter); each resulting crop is read with the EasyOCR-based logic adapted from the supplied `text.py`. The structured result is saved to `output/web/<job-id>/result.json` and is downloadable from the page.
+
+```bash
+# Install the project plus the optional web/OCR dependencies, then build the browser bundle
+python -m pip install -e '.[web]'
+npm install
+npm run build:web
+python -m dococr.webapp
+# open http://localhost:8000
+```
+
+Uploaded images and OCR artifacts stay under `output/web/` (ignored by git). The browser bundle is built from `web/src/card.ts` and `web/src/app.ts`.
+
 ## What the envelope looks like
 
 ```jsonc
