@@ -37,8 +37,26 @@ Exit codes: `0` ok · `2` retake-required/partial · from `main()`.
 
 An optional web interface provides a pre-crop step before the existing name-anchored field splitter. The browser uses the supplied `card.ts` detector/warp/orientation logic, lets the user drag each corner and adjust fine or quarter-turn rotation, and previews the rectified result with the portrait on the left. On confirmation, the already-rectified image is passed to `crop_rectified_card()` (the existing six-field splitter); each resulting crop is read with the EasyOCR-based logic adapted from the supplied `text.py`. The structured result is saved to `output/web/<job-id>/result.json` and is downloadable from the page.
 
+### Windows
+
+Install Python (including the project's OCR dependencies) and Node.js/npm. From the repository folder, set up the Python environment once:
+
+```bat
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -e ".[web]"
+```
+
+Then start the complete browser app:
+
+```bat
+cli.cmd web
+```
+
+The first run installs the npm build tools and bundles the UI automatically. Open **http://localhost:8000**. Leave the command window running while you use the app; press Ctrl+C there to stop it. The existing command-line interface remains available with `cli.cmd` (or `cli.cmd cli`).
+
+### macOS / Linux
+
 ```bash
-# Install the project plus the optional web/OCR dependencies, then build the browser bundle
 python -m pip install -e '.[web]'
 npm install
 npm run build:web
