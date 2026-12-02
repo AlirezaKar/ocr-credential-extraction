@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0d1a2b" />
   <title>استخراج اطلاعات کارت ملی</title>
   <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/interaction.css" />
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -24,7 +25,7 @@
     </section>
 
     <section class="upload-zone" id="upload-zone">
-      <input id="upload" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+      <input id="upload" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden />
       <div class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4.2A1.8 1.8 0 0 0 6.8 20h10.4a1.8 1.8 0 0 0 1.8-1.8V14"/></svg></div>
       <h2>عکس کارت را اینجا رها کنید یا <button id="browse" class="text-button">انتخاب کنید</button></h2>
       <p>فرمت‌های JPG، PNG و WebP · تصویر واضح و بدون بازتاب نور</p>
@@ -35,16 +36,21 @@
         <div class="file-info"><span class="file-icon">▧</span><div><b id="file-name">card.jpg</b><small>گوشه‌های آبی را بکشید تا کادر دقیق شود</small></div></div>
         <div class="toolbar-actions">
           <button id="reset-crop" class="button ghost">بازنشانی کادر</button>
-          <button id="rotate-left" class="button icon-button" title="چرخش ۹۰ درجه به چپ">↶</button>
-          <button id="rotate-right" class="button icon-button" title="چرخش ۹۰ درجه به راست">↷</button>
+          <button id="rotate-left" class="button ghost rotate-button" title="چرخش ۹۰ درجه پادساعت‌گرد">۹۰° ↶</button>
+          <button id="rotate-right" class="button ghost rotate-button" title="چرخش ۹۰ درجه ساعت‌گرد">۹۰° ↷</button>
+          <button id="rotate-180" class="button ghost" title="چرخش ۱۸۰ درجه">۱۸۰°</button>
           <button id="download-preview" class="button ghost">دانلود پیش‌نمایش</button>
+          <button id="discard-current" class="button danger">حذف تصویر</button>
+          <button id="discard-all" class="button danger">حذف همه</button>
         </div>
       </div>
+      <div id="image-queue" class="image-queue hidden" aria-label="تصاویر بارگذاری‌شده"></div>
 
       <div class="editor-layout">
         <section class="panel editor-panel">
-          <div class="panel-heading"><div><span class="eyebrow">تصویر اصلی</span><h3>تنظیم محدوده‌ی کارت</h3></div><span class="auto-badge"><i></i> تشخیص خودکار</span></div>
-          <div class="source-frame"><canvas id="source-canvas" aria-label="تصویر کارت و چهار دستگیره‌ی برش"></canvas><div class="frame-caption"><span>چهار گوشه را برای اصلاح دستی حرکت دهید</span><span class="key-hint">◈</span></div></div>
+          <div class="panel-heading"><div><span class="eyebrow">تصویر اصلی</span><h3>تنظیم محدوده‌ی کارت</h3></div><div class="editor-tools"><div class="source-zoom" dir="ltr"><button id="source-zoom-out" class="zoom-button" aria-label="کوچک‌نمایی">−</button><output id="source-zoom-value">100%</output><button id="source-zoom-in" class="zoom-button" aria-label="بزرگ‌نمایی">+</button><button id="source-zoom-fit" class="fit-button">جا دادن</button></div><span class="auto-badge"><i></i> تشخیص خودکار</span></div></div>
+          <div id="source-frame" class="source-frame"><canvas id="source-canvas" aria-label="تصویر کارت و چهار دستگیره‌ی برش"></canvas></div>
+          <div class="frame-caption"><span>گوشه‌ها را بکشید؛ برای جزئیات، تصویر را بزرگ‌نمایی یا اسکرول کنید.</span><span class="key-hint">◈</span></div>
           <div class="tool-rail">
             <button class="tool selected" data-tool="crop"><span>⌗</span> برش پرسپکتیو</button>
             <button class="tool" data-tool="move"><span>✥</span> جابه‌جایی</button>

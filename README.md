@@ -35,7 +35,7 @@ Exit codes: `0` ok · `2` retake-required/partial · from `main()`.
 
 ## Browser crop-adjustment UI
 
-An optional web interface provides a pre-crop step before the existing name-anchored field splitter. The browser uses the supplied `card.ts` detector/warp/orientation logic, lets the user drag each corner and adjust fine or quarter-turn rotation, and previews the rectified result with the portrait on the left. On confirmation, the already-rectified image is passed to `crop_rectified_card()` (the existing six-field splitter); each resulting crop is read with the EasyOCR-based logic adapted from the supplied `text.py`. The structured result is saved to `output/web/<job-id>/result.json` and is downloadable from the page.
+An optional web interface provides a pre-crop step before the existing name-anchored field splitter. The browser uses the supplied `card.ts` detector/warp/orientation logic, lets the user zoom and scroll the source image to reach all four draggable corners, adjust fine rotation or rotate by 90°/180°, and previews the rectified result with the portrait on the left. Multiple uploads can be selected individually, discarded one at a time, or cleared together. On confirmation, the already-rectified image is passed to `crop_rectified_card()` (the existing six-field splitter); each resulting crop is read with the EasyOCR-based logic adapted from the supplied `text.py`. The structured result is saved to `output/web/<job-id>/result.json` and is downloadable from the page.
 
 ### Windows
 

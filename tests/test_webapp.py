@@ -41,6 +41,15 @@ def test_confirmed_card_processing_persists_downloadable_json(tmp_path, monkeypa
     assert json.loads(downloaded.data)["fields"]["first_name"]["value"] == "کامبیز"
 
 
+def test_editor_page_serves_zoom_controls_rotation_buttons_and_queue_actions():
+    client = webapp.app.test_client()
+    page = client.get("/")
+    assert page.status_code == 200
+    assert b'id="rotate-180"' in page.data
+    assert b'id="discard-all"' in page.data
+    assert client.get("/interaction.css").status_code == 200
+
+
 def test_process_requires_an_uploaded_image():
     response = webapp.app.test_client().post("/api/process", data={})
     assert response.status_code == 400

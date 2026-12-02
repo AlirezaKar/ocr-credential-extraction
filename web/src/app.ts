@@ -13,6 +13,8 @@ const status = $("status");
 const rotateSlider = $("rotate-slider") as HTMLInputElement;
 const zoomSlider = $("zoom-slider") as HTMLInputElement;
 let sourceFile: File | null = null;
+let uploadedFiles: File[] = [];
+let sourceZoom = 1;
 let quad: Pt[] = [];
 let turns = 0;
 let angle = 0;
@@ -36,6 +38,15 @@ function currentQuad(): Pt[] {
     return { x: center.x + dx * Math.cos(rad) - dy * Math.sin(rad), y: center.y + dx * Math.sin(rad) + dy * Math.cos(rad) };
   });
 }
+function syncSourceCanvasSize() {
+  if (!basePixels) return;
+  const frame = $("source-frame");
+  const fit = Math.min(1, (frame.clientWidth - 20) / sourceCanvas.width, (frame.clientHeight - 20) / sourceCanvas.height);
+  const scale = Math.max(0.1, fit) * sourceZoom;
+  sourceCanvas.style.width = `${Math.round(sourceCanvas.width * scale)}px`;
+  sourceCanvas.style.height = `${Math.round(sourceCanvas.height * scale)}px`;
+  $("source-zoom-value").textContent = `${Math.round(sourceZoom * 100)}%`;
+}
 function drawOverlay() {
   const rect = sourceCanvas.getBoundingClientRect();
   const sx = sourceCanvas.width / rect.width, sy = sourceCanvas.height / rect.height;
@@ -58,7 +69,7 @@ function drawOverlay() {
   updateCrop();
 }
 let basePixels: ImageData | null = null;
-function drawSource() { if (basePixels) sourceContext.putImageData(basePixels, 0, 0); drawOverlay(); }
+function drawSource() { if (basePixels) { syncSourceCanvasSize(); sourceContext.putImageData(basePixels, 0, 0); drawOverlay(); } }
 function updateCrop() {
   if (!basePixels || quad.length !== 4) return;
   const size = outputSize(currentQuad(), 1, true);
@@ -70,6 +81,40 @@ function updateCrop() {
   cropContext.putImageData(warped, 0, 0);
   cropCanvas.style.transform = `scale(${Number(zoomSlider.value) / 100})`;
 }
+function renderQueue() {
+  const queue = $("image-queue");
+  queue.replaceChildren();
+  queue.classList.toggle("hidden", uploadedFiles.length < 2);
+  uploadedFiles.forEach((file, index) => {
+    const item = document.createElement("div"); item.className = `queue-item${file === sourceFile ? " active" : ""}`;
+    const select = document.createElement("button"); select.className = "queue-select"; select.type = "button";
+    select.textContent = `${index + 1}. ${file.name}`; select.title = "انتخاب تصویر";
+    select.addEventListener("click", () => setImage(file));
+    const remove = document.createElement("button"); remove.className = "queue-remove"; remove.type = "button"; remove.textContent = "×"; remove.title = "حذف این تصویر";
+    remove.addEventListener("click", () => discardFile(file));
+    item.append(select, remove); queue.append(item);
+  });
+  $("discard-current").toggleAttribute("disabled", !sourceFile);
+  $("discard-all").toggleAttribute("disabled", uploadedFiles.length === 0);
+}
+function clearEditor() {
+  sourceFile = null; basePixels = null; quad = []; turns = 0; angle = 0; sourceZoom = 1;
+  sourceCanvas.width = 1; sourceCanvas.height = 1; sourceCanvas.style.width = ""; sourceCanvas.style.height = "";
+  cropCanvas.width = 1; cropCanvas.height = 1;
+  workbench.classList.add("hidden"); uploadZone.classList.remove("compact");
+  $("results").classList.add("hidden"); upload.value = "";
+  message("تصویر حذف شد. می‌توانید عکس دیگری بارگذاری کنید.");
+  renderQueue();
+}
+function discardFile(file: File) {
+  const index = uploadedFiles.indexOf(file);
+  if (index < 0) return;
+  uploadedFiles.splice(index, 1);
+  if (file === sourceFile) {
+    const next = uploadedFiles[Math.min(index, uploadedFiles.length - 1)];
+    if (next) setImage(next); else clearEditor();
+  } else renderQueue();
+}
 function detectionCanvas(): HTMLCanvasElement {
   const clean = document.createElement("canvas");
   clean.width = sourceCanvas.width; clean.height = sourceCanvas.height;
@@ -78,6 +123,8 @@ function detectionCanvas(): HTMLCanvasElement {
 }
 function setImage(file: File) {
   sourceFile = file;
+  sourceZoom = 1;
+  renderQueue();
   fileName.textContent = file.name;
   $("results").classList.add("hidden");
   const img = new Image();
@@ -106,13 +153,23 @@ function setImage(file: File) {
   img.onerror = () => message("خواندن تصویر ممکن نشد. فایل دیگری را امتحان کنید.", true);
   img.src = URL.createObjectURL(file);
 }
-upload.addEventListener("change", () => { if (upload.files?.[0]) setImage(upload.files[0]); });
+upload.addEventListener("change", () => {
+  const chosen = Array.from(upload.files ?? []);
+  if (!chosen.length) return;
+  uploadedFiles.push(...chosen); renderQueue(); setImage(chosen[chosen.length - 1]); upload.value = "";
+});
 $("browse").addEventListener("click", () => upload.click());
+$("discard-current").addEventListener("click", () => { if (sourceFile) discardFile(sourceFile); });
+$("discard-all").addEventListener("click", () => { uploadedFiles = []; clearEditor(); });
+$("source-zoom-in").addEventListener("click", () => { sourceZoom = Math.min(2.5, sourceZoom + 0.15); drawSource(); });
+$("source-zoom-out").addEventListener("click", () => { sourceZoom = Math.max(0.5, sourceZoom - 0.15); drawSource(); });
+$("source-zoom-fit").addEventListener("click", () => { sourceZoom = 1; drawSource(); });
 $("upload-zone").addEventListener("dragover", (e) => { e.preventDefault(); uploadZone.classList.add("dragging"); });
 $("upload-zone").addEventListener("dragleave", () => uploadZone.classList.remove("dragging"));
 $("upload-zone").addEventListener("drop", (e) => {
   e.preventDefault(); uploadZone.classList.remove("dragging");
-  const file = (e as DragEvent).dataTransfer?.files[0]; if (file) setImage(file);
+  const chosen = Array.from((e as DragEvent).dataTransfer?.files ?? []);
+  if (chosen.length) { uploadedFiles.push(...chosen); renderQueue(); setImage(chosen[chosen.length - 1]); }
 });
 function canvasPoint(event: PointerEvent): Pt {
   const r = sourceCanvas.getBoundingClientRect();
@@ -164,6 +221,7 @@ zoomSlider.addEventListener("input", () => { $("zoom-value").textContent = `${zo
 $("fit-view").addEventListener("click", () => { zoomSlider.value = "100"; $("zoom-value").textContent = "100%"; updateCrop(); });
 $("rotate-left").addEventListener("click", () => { turns = (turns + 3) % 4; drawSource(); });
 $("rotate-right").addEventListener("click", () => { turns = (turns + 1) % 4; drawSource(); });
+$("rotate-180").addEventListener("click", () => { turns = (turns + 2) % 4; drawSource(); });
 $("reset-crop").addEventListener("click", () => {
   if (!basePixels) return;
   const autoQuad = detectCard(detectionCanvas());

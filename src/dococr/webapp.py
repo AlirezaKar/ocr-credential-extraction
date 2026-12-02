@@ -30,7 +30,7 @@ def index():
 
 @app.get("/<path:asset>")
 def static_asset(asset: str):
-    if asset not in {"style.css", "app.js"}:
+    if asset not in {"style.css", "interaction.css", "app.js"}:
         return jsonify({"error": "Not found"}), 404
     if asset == "app.js" and not (WEB_DIR / asset).exists():
         return jsonify({"error": "Web assets are not built. Run npm run build:web."}), 503
