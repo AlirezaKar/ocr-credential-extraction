@@ -46,13 +46,13 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -e ".[web]"
 ```
 
-Then start the complete browser app:
+Then start the complete browser app (frontend and backend together):
 
 ```bat
-cli.cmd web
+start_app.bat
 ```
 
-The first run installs the npm build tools and bundles the UI automatically. Open **http://localhost:8000**. Leave the command window running while you use the app; press Ctrl+C there to stop it. The existing command-line interface remains available with `cli.cmd` (or `cli.cmd cli`).
+Alternatively, run `cli.cmd web`. The first run installs the npm build tools and bundles the UI automatically. Open **http://localhost:8000**. Leave the command window running while you use the app; press Ctrl+C there to stop it. The existing command-line interface remains available with `cli.cmd` (or `cli.cmd cli`).
 
 ### macOS / Linux
 
